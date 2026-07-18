@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BOTMordeczki Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #36393f;
+            color: #dcddde;
+            min-height: 100vh;
+        }
+        .header {
+            background: #2f3136;
+            padding: 20px;
+            text-align: center;
+            border-bottom: 2px solid #5865f2;
+        }
+        .header h1 { color: #5865f2; }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        .stat-card {
+            background: #2f3136;
+            border-radius: 8px;
+            padding: 20px;
+            border-left: 4px solid #5865f2;
+        }
+        .stat-card h3 { color: #b9bbbe; font-size: 14px; margin-bottom: 10px; }
+        .stat-card .value { font-size: 32px; font-weight: bold; color: #fff; }
+        .guilds-list {
+            background: #2f3136;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        .guild-item {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid #40444b;
+        }
+        .guild-icon {
+            width: 40px; height: 40px;
+            border-radius: 50%;
+            margin-right: 15px;
+            background: #5865f2;
+        }
+        .status-online { color: #3ba55d; }
+        .status-offline { color: #ed4245; }
+        .refresh-btn {
+            background: #5865f2;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 10px;
+        }
+        .refresh-btn:hover { background: #4752c4; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🤖 BOTMordeczki Dashboard</h1>
+        <p>Panel zarządzania botem</p>
+    </div>
+
+    <div class="container">
+        <button class="refresh-btn" onclick="loadData()">🔄 Odśwież</button>
+        
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3>STATUS</h3>
+                <div class="value" id="status">Ładowanie...</div>
+            </div>
+            <div class="stat-card">
+                <h3>SERWERY</h3>
+                <div class="value" id="guilds">-</div>
+            </div>
+            <div class="stat-card">
+                <h3>UŻYTKOWNICY</h3>
+                <div class="value" id="users">-</div>
+            </div>
+            <div class="stat-card">
+                <h3>KOMENDY</h3>
+                <div class="value" id="commands">-</div>
+            </div>
+        </div>
+
+        <div class="guilds-list">
+            <h2>📋 Serwery</h2>
+            <div id="guilds-list">Ładowanie...</div>
+        </div>
+    </div>
+
+    <script>
+        async function loadData() {
+            try {
+                // Status
+                const statusRes = await fetch('/api/status');
+                const status = await statusRes.json();
+                document.getElementById('status').innerHTML = 
+                    status.online ? '<span class="status-online">● ONLINE</span>' : '<span class="status-offline">● OFFLINE</span>';
+                document.getElementById('guilds').textContent = status.guilds;
+                document.getElementById('users').textContent = status.users;
+                document.getElementById('commands').textContent = status.commands;
+
+                // Serwery
+                const guildsRes = await fetch('/api/guilds');
+                const guilds = await guildsRes.json();
+                const guildsHtml = guilds.map(g => `
+                    <div class="guild-item">
+                        <img src="${g.icon || 'https://cdn.discordapp.com/embed/avatars/0.png'}" class="guild-icon" alt="">
+                        <div>
+                            <strong>${g.name}</strong><br>
+                            <small>👥 ${g.members} | #️⃣ ${g.channels} kanałów</small>
+                        </div>
+                    </div>
+                `).join('');
+                document.getElementById('guilds-list').innerHTML = guildsHtml || 'Brak serwerów';
+
+            } catch (error) {
+                console.error('Błąd:', error);
+                document.getElementById('status').innerHTML = '<span class="status-offline">● BŁĄD</span>';
+            }
+        }
+
+        loadData();
+        setInterval(loadData, 30000); // Odświeżaj co 30s
+    </script>
+</body>
+</html>
